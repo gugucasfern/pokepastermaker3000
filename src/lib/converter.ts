@@ -1,10 +1,12 @@
 export type JsonObject = Record<string, any>;
 export type TeamDoc = JsonObject & { team: JsonObject[] };
 const stats: Record<string,string> = { hp:'HP', atk:'Atk', def:'Def', spa:'SpA', spd:'SpD', spe:'Spe' };
-const labels:Record<string,string> = {zenheadbutt:'Zen Headbutt',bodyslam:'Body Slam',rocktomb:'Rock Tomb',throatchop:'Throat Chop',foulplay:'Foul Play',shadowclaw:'Shadow Claw',swordsdance:'Swords Dance',closecombat:'Close Combat',populationbomb:'Population Bomb',followme:'Follow Me',superfang:'Super Fang',fakeout:'Fake Out',lastresort:'Last Resort',suckerpunch:'Sucker Punch',extremespeed:'Extreme Speed',bellydrum:'Belly Drum',psychocut:'Psycho Cut',toxic_orb:'Toxic Orb',focus_sash:'Focus Sash',rocky_helmet:'Rocky Helmet',mega_showdown_kangaskhanite:'Kangaskhanite',chople_berry:'Chople Berry',sitrus_berry:'Sitrus Berry',quickfeet:'Quick Feet',toxicboost:'Toxic Boost',friendguard:'Friend Guard'};
+const labels:Record<string,string> = {zenheadbutt:'Zen Headbutt',bodyslam:'Body Slam',rocktomb:'Rock Tomb',throatchop:'Throat Chop',foulplay:'Foul Play',shadowclaw:'Shadow Claw',swordsdance:'Swords Dance',closecombat:'Close Combat',populationbomb:'Population Bomb',followme:'Follow Me',superfang:'Super Fang',fakeout:'Fake Out',lastresort:'Last Resort',suckerpunch:'Sucker Punch',extremespeed:'Extreme Speed',bellydrum:'Belly Drum',psychocut:'Psycho Cut',uturn:'U-turn',willowisp:'Will-O-Wisp',toxic_orb:'Toxic Orb',focus_sash:'Focus Sash',rocky_helmet:'Rocky Helmet',mega_showdown_kangaskhanite:'Kangaskhanite',chople_berry:'Chople Berry',sitrus_berry:'Sitrus Berry',quickfeet:'Quick Feet',toxicboost:'Toxic Boost',friendguard:'Friend Guard'};
 const labelKey=(v:string)=>v.toLowerCase().replace(/^.*:/,'').replace(/[^a-z0-9]/g,'');
 const clean = (v: unknown) => {const raw=String(v??'').replace(/^.*:/,'');return labels[raw.toLowerCase()]??labels[labelKey(raw)]??raw.replace(/[_-]/g,' ').replace(/([a-z])([A-Z])/g,'$1 $2').replace(/\b\w/g,c=>c.toUpperCase());};
 const id = (v: string) => {const raw=v.trim().replace(/^.*:/,'');const key=labelKey(raw);const match=Object.keys(labels).find(k=>labelKey(k)===key);return match??raw.toLowerCase().replace(/[^a-z0-9-]/g,'_').replace(/_+/g,'_').replace(/^_|_$/g,'');};
+// RCT move IDs concatenate words and remove hyphens (e.g. "u-turn" -> "uturn").
+const moveId = (v:string) => v.trim().toLowerCase().replace(/[\s-]+/g,'');
 export function validateDocument(input: unknown): TeamDoc {
   if (!input || typeof input !== 'object' || Array.isArray(input) || !Array.isArray((input as any).team)) throw new Error('JSON não reconhecido: esperado um objeto de treinador com a propriedade team em formato de lista.');
   const doc=input as TeamDoc;
@@ -29,7 +31,7 @@ function parseSet(block:string, original:JsonObject={}) {
   if(item){ const prev=Array.isArray(original.heldItem)?original.heldItem[0]:original.heldItem; const normalized=id(item); p.heldItem=prev&&id(prev)===normalized?original.heldItem:(Array.isArray(original.heldItem)?[normalized,...original.heldItem.slice(1)]:normalized); } else if(original.heldItem!==undefined) delete p.heldItem;
   let moves:string[]=[]; let evs:JsonObject={},ivs:JsonObject={};
   for(const line of lines.slice(1)) {
-    if(line.startsWith('- ')){moves.push(id(line.slice(2)));continue;}
+    if(line.startsWith('- ')){moves.push(moveId(line.slice(2)));continue;}
     let m=line.match(/^Ability:\s*(.+)$/i); if(m){p.ability=id(m[1]);continue;} m=line.match(/^Level:\s*(\d+)$/i); if(m){p.level=Number(m[1]);continue;}
     m=line.match(/^(Female|Male)$/i); if(m){p.gender=m[1].toUpperCase();continue;} m=line.match(/^Shiny:\s*(Yes|No)$/i); if(m){p.shiny=m[1].toLowerCase()==='yes';continue;}
     m=line.match(/^([A-Za-z]+) Nature$/i); if(m){p.nature=id(m[1]);continue;}
